@@ -1,0 +1,18 @@
+# ---- Node / web ----
+node_modules/
+web/dist/
+*.local
+
+# ---- Go / server ----
+server/app.db
+server/server
+server/server.exe
+server/bin/
+
+# ---- Config (contains secrets) ----
+server/config.yaml
+
+# ---- Editor / OS ----
+.DS_Store
+.idea/
+*.log
