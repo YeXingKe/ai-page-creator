@@ -11,6 +11,9 @@ import (
 type Config struct {
 	Server   ServerConfig   `yaml:"server"`
 	Database DatabaseConfig `yaml:"database"`
+	Redis    RedisConfig    `yaml:"redis"`
+	AI       AIConfig       `yaml:"ai"`
+	Deploy   DeployConfig   `yaml:"deploy"`
 }
 
 type ServerConfig struct {
@@ -23,6 +26,26 @@ type DatabaseConfig struct {
 	User     string `yaml:"user"`
 	Password string `yaml:"password"`
 	Name     string `yaml:"name"`
+}
+
+type RedisConfig struct {
+	Addr     string `yaml:"addr"`
+	Password string `yaml:"password"`
+	DB       int    `yaml:"db"`
+	// SessionTTL is the login-state expiry in seconds (Java uses 30 days).
+	SessionTTL int `yaml:"session_ttl"`
+}
+
+type AIConfig struct {
+	BaseURL   string `yaml:"base_url"`
+	APIKey    string `yaml:"api_key"`
+	Model     string `yaml:"model"`
+	MaxTokens int    `yaml:"max_tokens"`
+}
+
+type DeployConfig struct {
+	// Host is the base URL under which deployed apps are served.
+	Host string `yaml:"host"`
 }
 
 // DSN builds the MySQL data source name from the database config.

@@ -1,9 +1,27 @@
 server:
-  port: 8080
+  port: 8123
 
 database:
   host: 127.0.0.1
   port: 3306
   user: root
-  password: root
-  name: ai_page_creator
+  password: "123456"
+  name: ai_page_gen
+
+redis:
+  addr: 127.0.0.1:6379
+  password: ""
+  db: 0
+  # 登录态过期时间（秒），30 天
+  session_ttl: 2592000
+
+ai:
+  # DeepSeek OpenAI 兼容接口
+  base_url: https://api.deepseek.com
+  api_key: "<Your API Key>"
+  model: deepseek-chat
+  max_tokens: 8192
+
+deploy:
+  # 部署产物访问域名
+  host: http://localhost:8123/api/static

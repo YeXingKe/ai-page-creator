@@ -13,7 +13,7 @@ func Connect(dsn string) (*gorm.DB, error) {
 		return nil, err
 	}
 
-	if err := db.AutoMigrate(&models.Page{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.App{}, &models.ChatHistory{}); err != nil {
 		return nil, err
 	}
 

@@ -1,16 +1,19 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
+	"path/filepath"
 
+	"github.com/ai-page-creator/server/internal/ai"
 	"github.com/ai-page-creator/server/internal/config"
 	"github.com/ai-page-creator/server/internal/database"
-	"github.com/ai-page-creator/server/internal/models"
-	"gorm.io/gorm"
+	"github.com/ai-page-creator/server/internal/handler"
+	"github.com/ai-page-creator/server/internal/redisclient"
+	"github.com/ai-page-creator/server/internal/router"
+	"github.com/ai-page-creator/server/internal/service"
+	"github.com/ai-page-creator/server/internal/session"
 )
 
 func main() {
@@ -24,37 +27,49 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
+	// 数据库。
 	db, err := database.Connect(cfg.Database.DSN())
 	if err != nil {
 		log.Fatalf("failed to connect database: %v", err)
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-	})
-	mux.HandleFunc("GET /api/pages", listPages(db))
+	// Redis + 会话存储。
+	rdb, err := redisclient.New(cfg.Redis)
+	if err != nil {
+		log.Fatalf("failed to connect redis: %v", err)
+	}
+	store := session.NewStore(rdb, cfg.Redis.SessionTTL)
+
+	// 生成/部署产物目录（相对工作目录），对齐 Java AppConstant。
+	wd, _ := os.Getwd()
+	outputDir := filepath.Join(wd, "tmp", "code_output")
+	deployDir := filepath.Join(wd, "tmp", "code_deploy")
+	_ = os.MkdirAll(outputDir, 0o755)
+	_ = os.MkdirAll(deployDir, 0o755)
+
+	// 服务层。
+	userService := service.NewUserService(db)
+	chatService := service.NewChatHistoryService(db)
+	aiService := ai.NewStubService()
+	aiRouter := ai.NewStubRouter()
+	appService := service.NewAppService(
+		db, userService, chatService, aiService, aiRouter,
+		outputDir, deployDir, cfg.Deploy.Host,
+	)
+
+	// handler + 路由。
+	h := router.Handlers{
+		User:        handler.NewUserHandler(userService, store),
+		App:         handler.NewAppHandler(appService),
+		ChatHistory: handler.NewChatHistoryHandler(chatService),
+		Health:      handler.NewHealthHandler(),
+		Static:      handler.NewStaticHandler(deployDir),
+	}
+	r := router.Setup(store, rdb, h)
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
 	log.Printf("server listening on %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := r.Run(addr); err != nil {
 		log.Fatal(err)
 	}
-}
-
-func listPages(db *gorm.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var pages []models.Page
-		if err := db.Find(&pages).Error; err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-			return
-		}
-		writeJSON(w, http.StatusOK, pages)
-	}
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }

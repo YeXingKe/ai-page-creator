@@ -11,21 +11,21 @@ help: ## Show this help
 
 ## ---- Setup ----
 install: ## Install dependencies for web and server
-	cd $(WEB_DIR) && npm install
+	cd $(WEB_DIR) && pnpm install
 	cd $(SERVER_DIR) && go mod download
 
 ## ---- Dev (run each in its own terminal) ----
 dev-web: ## Start the web dev server (Vite)
-	cd $(WEB_DIR) && npm run dev
+	cd $(WEB_DIR) && pnpm dev
 
-dev-server: ## Start the Go API server
+dev-server: ## Start the Go API server (needs MySQL + Redis running)
 	cd $(SERVER_DIR) && go run .
 
 ## ---- Build ----
 build: build-web build-server ## Build web and server
 
 build-web: ## Build the web app for production
-	cd $(WEB_DIR) && npm run build
+	cd $(WEB_DIR) && pnpm build
 
 build-server: ## Build the Go server binary into server/bin/
 	cd $(SERVER_DIR) && go build -o bin/server .
@@ -34,18 +34,17 @@ build-server: ## Build the Go server binary into server/bin/
 test: test-web test-server ## Run web and server tests
 
 test-web: ## Run web tests
-	cd $(WEB_DIR) && npm test --if-present
+	cd $(WEB_DIR) && pnpm test --if-present
 
 test-server: ## Run Go tests
 	cd $(SERVER_DIR) && go test ./...
 
 ## ---- Quality ----
 lint: ## Lint web and server
-	cd $(WEB_DIR) && npm run lint
+	cd $(WEB_DIR) && pnpm lint
 	cd $(SERVER_DIR) && go vet ./...
 
 ## ---- Cleanup ----
 clean: ## Remove build artifacts
 	rm -rf $(WEB_DIR)/dist
 	rm -rf $(SERVER_DIR)/bin
-	rm -f $(SERVER_DIR)/app.db
