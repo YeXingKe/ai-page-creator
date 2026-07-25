@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: ai-page-gen-backend
+  # session 配置
+  session:
+    store-type: redis
+    # session 30 天过期
+    timeout: 2592000
+  # mysql
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/ai_page_gen
+    username: root
+    password: 123456
+  # redis
+  data:
+    redis:
+      host: localhost      # Redis 服务器地址
+      port: 6379           # Redis 端口
+      database: 0          # 使用 0 号数据库
+      password:            # 密码（空）
+      ttl: 3600            # 对话记忆 1 小时过期
+  # 指定生效为application-local配置，激活本地配置
+  profiles:
+    active: local
+server:
+  port: 8123
+  servlet:
+    context-path: /api
+# springdoc-openapi 文档：http://localhost:8123/api/doc.html
+springdoc:
+  group-configs:
+    - group: 'default'
+      paths-to-match: "/**"
+      packages-to-scan: com.miu.codemain.controller
+# knife4j：基于Swagger接口文档的增强工具，适用于SpringBoot，可以不配
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: https://api.deepseek.com
+      api-key: <Your API Key>
+      model-name: deepseek-chat
+      #      strict-json-schema: true
+      response-format: json_object
+      max-tokens: 8192
+      log-requests: true
+      log-responses: true
+      max-retries: 3
+    streaming-chat-model:
+      base-url: https://api.deepseek.com
+      api-key: <Your API Key>
+      model-name: deepseek-chat
+      max-tokens: 8192
+      log-requests: true
+      log-responses: true
